@@ -377,3 +377,4 @@ footer.site a:hover { color: var(--text); }
 @media (max-width: 800px), (hover: none) { .sp-card { display: none; } }
 @media (prefers-reduced-motion: reduce) { .sp-card { transition: none; } }
 .sp-card { text-decoration: none; color: inherit; } .sp-card:hover .sp-cta { text-decoration: underline; }
+.by-design { font: 400 12px/1 var(--mono); color: var(--muted); letter-spacing: .04em; margin-left: 6px; vertical-align: middle; }

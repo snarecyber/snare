@@ -32,7 +32,7 @@ export default async function Page() {
           <div><dt>Probes, all time</dt><dd>{n(stats?.all_time.sessions)}</dd></div>
           <div><dt>Sources, 24h</dt><dd>{n(stats?.last_24h.attackers)}</dd></div>
           <div><dt>High severity, 24h</dt><dd className="acc">{n(stats?.last_24h.high)}</dd></div>
-          <div><dt>Commands executed</dt><dd>0</dd></div>
+          <div><dt>Attacker commands run</dt><dd>0 <small className="by-design">by design</small></dd></div>
         </dl>
 
         <Radar last={last} />
