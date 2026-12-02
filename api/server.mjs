@@ -6,6 +6,7 @@ import { defang, maskIp } from '../analyst/digest.mjs';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import maxmind from 'maxmind';
+import { corroborate, listedOn } from './blocklists.mjs';
 
 // coarse location for the globe: country, city and coordinates rounded to ~10 km (DB-IP City Lite, CC BY 4.0)
 const GEO_DB = process.env.GEO_DB || new URL('../data/geo/dbip-city-lite.mmdb', import.meta.url).pathname;
@@ -63,6 +64,7 @@ function stats() {
     // most tried passwords (canary secrets excluded: publishing them would let anyone fake a reuse)
     top_passwords_24h: (() => { const m = new Map(); for (const r of rows("SELECT data FROM events WHERE ts >= ? AND kind = 'auth' AND tags NOT LIKE '%canary-reuse%'", day)) { const p = JSON.parse(r.data).pass; if (typeof p === 'string' && !JSON.parse(r.data).canary && looksLikePassword(p)) m.set(p, (m.get(p) ?? 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([p, c]) => [p === '' ? '(empty)' : p.slice(0, 40), c]); })(),
     top_ttps_24h: (() => { const m = new Map(); for (const r of rows('SELECT ttps FROM events WHERE ts >= ?', day)) for (const t of JSON.parse(r.ttps)) m.set(t, (m.get(t) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8); })(),
+    corroboration: (() => { const c = corroboration(); return { pct: c.pct, attackers: c.attackers, listed: c.listed_by_at_least_one, evidence: '/api/corroboration' }; })(),
     first_event: one('SELECT min(ts) t FROM events').t,
     live: live(),
   };
@@ -112,6 +114,15 @@ function canaries() {
   };
 }
 
+/** Today's attackers checked against independent public blocklists; cached a minute (lists refresh every 6 h). */
+let corro = null;
+function corroboration() {
+  if (corro && Date.now() - corro.at < 60_000) return corro.body;
+  const ips = db.prepare('SELECT DISTINCT ip FROM sessions WHERE started >= ?').all(Date.now() - 86_400_000).map((r) => r.ip);
+  corro = { at: Date.now(), body: { window: '24h', ...corroborate(ips) } };
+  return corro.body;
+}
+
 /** Is the sensor up right now? Heartbeat age, ports listening, how fresh the last event is, and the recent rate. */
 function live() {
   const now = Date.now();
@@ -145,6 +156,7 @@ http.createServer((req, res) => {
   const p = u.pathname;
   if (p === '/api/stats') return json(res, 200, stats());
   if (p === '/api/canaries') return json(res, 200, canaries());
+  if (p === '/api/corroboration') return json(res, 200, corroboration());
   if (p === '/api/health') { const l = live(); return json(res, l.sensor_up ? 200 : 503, l); }
   if (p === '/api/events') {
     const limit = Math.min(200, Math.max(1, Number(u.searchParams.get('limit') ?? 50)));
@@ -175,7 +187,7 @@ http.createServer((req, res) => {
     const q = ipm[1].toLowerCase();
     if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(q) && !/^[0-9a-f:]+$/.test(q)) return json(res, 400, { error: 'not an IP address' });
     const s = db.prepare('SELECT count(*) n, min(started) first, max(started) last, max(sev) sev FROM sessions WHERE ip = ?').get(q);
-    if (!s.n) return json(res, 200, { ip: q, seen: false, geo: geo(q) });
+    if (!s.n) return json(res, 200, { ip: q, seen: false, geo: geo(q), listed_on: listedOn(q) });
     const traps = db.prepare('SELECT trap, count(*) n FROM sessions WHERE ip = ? GROUP BY trap ORDER BY n DESC').all(q);
     const tags = new Map(), ttps = new Map();
     for (const r of db.prepare('SELECT tags, ttps FROM events WHERE ip = ?').all(q)) {
@@ -183,7 +195,7 @@ http.createServer((req, res) => {
       for (const t of JSON.parse(r.ttps)) ttps.set(t, (ttps.get(t) ?? 0) + 1);
     }
     const recent = db.prepare('SELECT * FROM events WHERE ip = ? ORDER BY id DESC LIMIT 8').all(q).map(publicEvent);
-    return json(res, 200, { ip: q, seen: true, sessions: s.n, first: s.first, last: s.last, sev: SEV[s.sev], geo: geo(q),
+    return json(res, 200, { ip: q, seen: true, listed_on: listedOn(q), sessions: s.n, first: s.first, last: s.last, sev: SEV[s.sev], geo: geo(q),
       traps: traps.map((t) => [t.trap, t.n]), tags: [...tags].sort((a, b) => b[1] - a[1]).slice(0, 10), ttps: [...ttps].sort((a, b) => b[1] - a[1]).slice(0, 8), recent });
   }
   if (p === '/api/reports') {

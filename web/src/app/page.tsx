@@ -9,7 +9,7 @@ import Rings from '@/components/Rings';
 import TrapViews from '@/components/TrapViews';
 import Tunnel from '@/components/Tunnel';
 import WordReveal from '@/components/WordReveal';
-import { getEvents, getReports, getSession, getSessions, getStats } from '@/lib/api';
+import { getCorroboration, getEvents, getReports, getSession, getSessions, getStats } from '@/lib/api';
 import { mitre } from '@/lib/mitre';
 import { CHAIN, addressUrl } from '@/lib/chain';
 import { tokenCa } from '@/lib/token';
@@ -33,7 +33,7 @@ async function pickSession() {
 
 export default async function Home() {
   const CA = await tokenCa();
-  const [stats, events, reports, replay] = await Promise.all([getStats(), getEvents('limit=200&min=info'), getReports(), pickSession()]);
+  const [stats, events, reports, replay, corro] = await Promise.all([getStats(), getEvents('limit=200&min=info'), getReports(), pickSession(), getCorroboration()]);
   const notable = (events ?? []).filter((e) => e.sev !== 'info');
   const report = reports?.[0];
   return (
@@ -91,6 +91,20 @@ export default async function Home() {
             <div><h3>Where they came from</h3><List rows={stats?.top_countries_24h} fmt={countryName} /></div>
             <div><h3>What they tried to do</h3><List rows={stats?.top_ttps_24h} fmt={mitre} /></div>
           </div>
+          {corro && corro.attackers > 0 && (
+            <div className="corro">
+              <div className="corro-head">
+                <span className="kicker">Not just our word</span>
+                <p className="corro-big"><b className="acc">{corro.pct}%</b> of the {n(corro.attackers)} addresses that hit our traps in the last 24 hours are also on blocklists run by other people&apos;s sensors.</p>
+                <p className="fine">{n(corro.listed_by_at_least_one)} addresses matched at least one list. The lists are public and independent of us; we never publish the addresses, only the counts. <a href="/api/corroboration">/api/corroboration</a></p>
+              </div>
+              <ul className="corro-lists">
+                {corro.lists.filter((l) => l.entries > 0).map((l) => (
+                  <li key={l.name}><a href={l.source} target="_blank" rel="noreferrer">{l.name} ↗</a><span>{l.about}</span><b>{n(l.matched)}</b></li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
         <section className="live-sec wrap">

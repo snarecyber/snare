@@ -35,3 +35,8 @@ export type CanaryCase = {
 };
 export type Canaries = { issued: number; reused_attempts: number; keys_reused: number; issued_by_kind: Record<string, number>; how: string; cases: CanaryCase[] };
 export const getCanaries = () => get<Canaries>('/api/canaries');
+export type Corroboration = {
+  window: string; attackers: number; listed_by_at_least_one: number; pct: number | null; how: string;
+  lists: { name: string; about: string; source: string; entries: number; updated: number | null; matched: number; error: string | null }[];
+};
+export const getCorroboration = () => get<Corroboration>('/api/corroboration');
