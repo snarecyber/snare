@@ -358,3 +358,22 @@ footer.site a:hover { color: var(--text); }
 .ip-listed { margin: 10px 0 0; font-size: 14px; color: var(--acc); } .ip-listed.dim { color: var(--dim); }
 @media (max-width: 860px) { .corro { grid-template-columns: 1fr; gap: 24px; } .corro-lists li { grid-template-columns: 1fr auto; } .corro-lists span { display: none; } }
 .corro .acc { color: var(--acc); }
+
+/* nav hover previews for GitHub and X */
+.sp { position: relative; display: inline-flex; }
+.sp-card { position: absolute; top: calc(100% + 12px); right: -8px; width: 300px; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line-2); border-radius: 16px;
+  background: rgba(10, 11, 14, .96); backdrop-filter: blur(14px); box-shadow: 0 24px 60px -20px rgba(0,0,0,.9); text-align: left; z-index: 40;
+  opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top right; pointer-events: none; transition: opacity .16s ease, transform .16s ease; }
+.sp-card.on { opacity: 1; transform: none; pointer-events: auto; }
+.sp-card::before { content: ''; position: absolute; top: -6px; right: 28px; width: 10px; height: 10px; background: inherit; border-left: 1px solid var(--line-2); border-top: 1px solid var(--line-2); transform: rotate(45deg); }
+.sp-top { display: flex; gap: 12px; align-items: center; }
+.sp-top img { border-radius: 10px; background: #000; }
+.sp-top b { display: block; font-size: 15px; color: var(--text); } .sp-top small { display: block; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.sp-text { font-size: 13.5px; line-height: 1.5; color: #b9bac1; }
+.sp-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 400 12px/1.4 var(--mono); color: var(--muted); }
+.sp-stats .lang { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #f1e05a; margin-right: 6px; vertical-align: 0; }
+.sp-load { color: var(--dim); }
+.sp-cta { font-size: 13px; color: var(--acc); }
+@media (max-width: 800px), (hover: none) { .sp-card { display: none; } }
+@media (prefers-reduced-motion: reduce) { .sp-card { transition: none; } }
+.sp-card { text-decoration: none; color: inherit; } .sp-card:hover .sp-cta { text-decoration: underline; }
