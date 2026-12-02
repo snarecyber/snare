@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Footer from '@/components/Footer';
 import Nav from '@/components/Nav';
 import PageHead from '@/components/PageHead';
+import ShowMore from '@/components/ShowMore';
 import { getCanaries } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Caught', description: 'Every stolen Snare bait key that came back, with both sessions linked as evidence.' };
@@ -37,7 +38,7 @@ export default async function Page() {
           Open both sessions in the raw API: <code>/api/sessions/&#123;id&#125;</code>. The full list is at <a href="/api/canaries">/api/canaries</a>.
         </p>
         {cases.length ? (
-          <ol className="caught-list">
+          <ShowMore as="ol" className="caught-list" initial={10} step={10} noun="catches">
             {cases.map((x) => (
               <li key={x.key} className="ccase">
                 <div className="ccase-head"><time>{when(x.used.first)}</time><code>key {x.key}</code></div>
@@ -54,7 +55,7 @@ export default async function Page() {
                 </p>
               </li>
             ))}
-          </ol>
+          </ShowMore>
         ) : <p className="muted">No stolen key has come back yet. This page fills itself the moment one does.</p>}
       </main>
       <Footer />

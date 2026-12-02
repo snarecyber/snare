@@ -343,3 +343,4 @@ footer.site a:hover { color: var(--text); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 760px) { .adm-grid { grid-template-columns: 1fr 1fr; } .adm-check { grid-template-columns: 1fr 1fr; } .adm-ca { flex-direction: column; } }
 .nav-cta .gh { display: inline-flex; align-items: center; gap: 8px; } .nav-cta .gh svg { opacity: .85; transition: opacity .2s; } .nav-cta .gh:hover svg { opacity: 1; } @media (max-width: 760px) { .nav-cta .gh span { display: none; } }
+.showmore { display: flex; justify-content: center; margin: 28px 0 8px; } .showmore .btn { gap: 8px; } .showmore .dim { color: var(--dim); font-weight: 400; }
