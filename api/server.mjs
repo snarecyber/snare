@@ -162,7 +162,12 @@ http.createServer((req, res) => {
     const limit = Math.min(200, Math.max(1, Number(u.searchParams.get('limit') ?? 50)));
     const before = Number(u.searchParams.get('before') ?? Number.MAX_SAFE_INTEGER);
     const min = SEV.indexOf(u.searchParams.get('min') ?? 'info');
-    return json(res, 200, db.prepare('SELECT * FROM events WHERE id < ? AND sev >= ? ORDER BY id DESC LIMIT ?').all(before, Math.max(0, min), limit).map(publicEvent));
+    // ?trap=ssh: that trap only (quiet traps would otherwise never show up behind the web noise); ?skip=connect drops bare connects
+    const trap = u.searchParams.get('trap'), skip = u.searchParams.get('skip');
+    const where = ['id < ?', 'sev >= ?'], args = [before, Math.max(0, min)];
+    if (trap && /^[a-z0-9-]{2,20}$/.test(trap)) { where.push('trap = ?'); args.push(trap); }
+    if (skip && /^[a-z]{2,20}$/.test(skip)) { where.push('kind != ?'); args.push(skip); }
+    return json(res, 200, db.prepare(`SELECT * FROM events WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ?`).all(...args, limit).map(publicEvent));
   }
   const sm = p.match(/^\/api\/sessions\/([a-z0-9]{8,24})$/);
   if (sm) {

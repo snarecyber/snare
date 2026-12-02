@@ -33,7 +33,11 @@ async function pickSession() {
 
 export default async function Home() {
   const CA = await tokenCa();
-  const [stats, events, reports, replay, corro] = await Promise.all([getStats(), getEvents('limit=200&min=info'), getReports(), pickSession(), getCorroboration()]);
+  const VIEW_TRAPS = ['ssh', 'telnet', 'redis', 'rpc', 'docker', 'web'];
+  const [stats, events, reports, replay, corro, perTrap] = await Promise.all([getStats(), getEvents('limit=200&min=info'), getReports(), pickSession(), getCorroboration(),
+    // each trap's own latest records for the "both sides of the glass" panel
+    Promise.all(VIEW_TRAPS.map((t) => getEvents(`trap=${t}&skip=connect&limit=7`)))]);
+  const trapEvents = perTrap.flatMap((x) => x ?? []);
   const notable = (events ?? []).filter((e) => e.sev !== 'info');
   const report = reports?.[0];
   return (
@@ -71,7 +75,7 @@ export default async function Home() {
             <h2>Every keystroke. Every lie. <span className="soft">Every mistake. Recorded.</span></h2>
             <p>Each trap plays its part down to the last banner. Pick one and look at both sides of the glass.</p>
           </div>
-          <TrapViews events={events ?? []} />
+          <TrapViews events={trapEvents} />
         </section>
 
         <section className="wrap last24">
