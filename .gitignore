@@ -1,0 +1,18 @@
+node_modules
+/data/
+.env*
+!.env.example
+*.log
+.DS_Store
+.next
+next-env.d.ts
+*.tsbuildinfo
+design/out/anim/
+design/xkit/src/
+web.env
+design/after-launch/src/
+api.env
+# brand and launch material stays private
+/design/
+/launch-kit/
+/deploy/nginx/

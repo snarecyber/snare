@@ -1,0 +1,64 @@
+# Snare on one VPS. The traps sit on their own bridge network whose new outbound connections are
+# dropped (deploy/egress.sh); the API, analyst and web live on a separate network and never face attackers.
+name: snare
+services:
+  sensor:
+    build: .
+    command: ["node", "sensor/main.mjs"]
+    restart: unless-stopped
+    environment: { PORT_SSH: "22222", PORT_TELNET: "2323", PORT_REDIS: "6380", PORT_RPC: "8545", PORT_WEB: "8080", TRAP_WIDE: "1", WEB_EXTRA: "8000,8081,8888,9000", PORT_WEB_PROXY: "8090" }
+    ports: ["127.0.0.1:8090:8090", "22222:22222", "2222:22222", "2323:2323", "23:2323", "6380:6380", "6379:6380", "3306:3306", "5432:5432", "9200:9200", "8545:8545", "8080:8080", "2375:2375", "8000:8000", "8081:8081", "8888:8888", "9000:9000",
+      "21:10021", "445:10445", "1433:1433", "1883:1883", "2376:2376", "3389:3389", "5555:5555", "6443:6443", "7547:7547", "10250:10250", "11211:11211", "27017:27017", "37215:37215"]
+    volumes: ["/var/lib/snare/data:/data", "/var/lib/snare/sshkey:/app/data"]
+    networks: [traps]
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 128
+  api:
+    build: .
+    command: ["node", "api/server.mjs"]
+    restart: unless-stopped
+    environment: { PORT_API: "8790" }
+    # HIDE_IPS=<the sensor's own addresses, comma separated> in api.env: scrubbed from every API response
+    env_file: [{ path: api.env, required: false }]
+    volumes: ["/var/lib/snare/data:/data", "/var/lib/snare/geo:/geo:ro"]
+    networks: [app]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+  analyst:
+    build: .
+    # one report an hour; without OPENROUTER_API_KEY it writes the plain code-made report
+    command: ["sh", "-c", "while true; do node analyst/report.mjs --hours 1 >/dev/null 2>&1; sleep 3600; done"]
+    restart: unless-stopped
+    env_file: [{ path: .env, required: false }]
+    volumes: ["/var/lib/snare/data:/data"]
+    networks: [app]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment: { SNARE_API: "http://api:8790", SITE_URL: "https://snarecyber.cloud", STATE_DIR: "/state" }
+    # The CA is set from /admin and kept in /state/token.json (no restart). web.env holds SNARE_ADMIN_TOKEN and,
+    # optionally, the token chain (TOKEN_CHAIN, TOKEN_CHAIN_ID, TOKEN_RPC, TOKEN_EXPLORER; default Robinhood Chain).
+    # (web.env, not .env: the web container has no business holding the analyst's API key)
+    env_file: [{ path: web.env, required: false }]
+    ports: ["127.0.0.1:3810:3800"]
+    volumes: ["/var/lib/snare/webstate:/state"]
+    networks: [app]
+    read_only: true
+    tmpfs: ["/tmp:size=64m", "/web/.next/cache:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+networks:
+  traps: { ipam: { config: [{ subnet: 172.31.250.0/24 }] } }
+  app: {}

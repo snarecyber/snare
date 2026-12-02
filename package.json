@@ -1,0 +1,18 @@
+{
+  "name": "snare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sensor": "node sensor/main.mjs",
+    "attack": "node sensor/simulate.mjs"
+  },
+  "dependencies": {
+    "maxmind": "4.3.29",
+    "ssh2": "1.16.0"
+  },
+  "devDependencies": {
+    "@fontsource/chakra-petch": "5.2.6",
+    "@fontsource/ibm-plex-sans": "5.2.6",
+    "@fontsource/jetbrains-mono": "5.2.6"
+  }
+}

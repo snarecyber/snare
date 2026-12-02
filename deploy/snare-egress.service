@@ -1,0 +1,12 @@
+[Unit]
+Description=Snare: block outbound connections from the traps network
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/snare/deploy/egress.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
