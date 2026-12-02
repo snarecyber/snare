@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: { default: 'Snare · The internet is full of thieves. We built them a home.', template: '%s · Snare' },
   description: 'Decoy servers that look easy to break into. Every password, command and theft attempt is recorded, explained by AI, and published live.',
   openGraph: { type: 'website', siteName: 'Snare', url: '/' },
-  twitter: { card: 'summary_large_image' },
+  twitter: { card: 'summary_large_image', site: '@snarecyber', creator: '@snarecyber' },
 };
 export const viewport: Viewport = { themeColor: '#0b0c0e' };
 
