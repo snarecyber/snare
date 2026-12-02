@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Footer from '@/components/Footer';
 import Nav from '@/components/Nav';
 import PageHead from '@/components/PageHead';
+import ShowMore from '@/components/ShowMore';
 import { getReports } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Reports', description: 'What the Snare AI analyst made of the traffic, hour by hour.' };
@@ -18,7 +19,7 @@ export default async function Page() {
       </PageHead>
       <main className="wrap page-body">
         {reports?.length ? (
-          <div className="reports">
+          <ShowMore className="reports" initial={5} step={5} noun="reports">
             {reports.map((r) => (
               <article key={r.id} className="rcard">
                 <time>{when(r.win_from)} → {when(r.win_to)}{r.model ? '' : ' · plain report'}</time>
@@ -27,7 +28,7 @@ export default async function Page() {
                 {r.post && <div className="post"><b>Post draft</b>{r.post}</div>}
               </article>
             ))}
-          </div>
+          </ShowMore>
         ) : <div className="rcard empty-light">No reports yet. The first one is written after the first hour of traffic.</div>}
       </main>
       <Footer />

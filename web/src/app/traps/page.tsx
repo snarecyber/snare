@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Footer from '@/components/Footer';
 import Nav from '@/components/Nav';
 import PageHead from '@/components/PageHead';
-import ShowMore from '@/components/ShowMore';
 import TrapsScene from '@/components/TrapsScene';
 import { getStats } from '@/lib/api';
 
@@ -33,7 +32,7 @@ export default async function Page() {
           <TrapsScene counts={stats?.by_trap ?? {}} />
           <figcaption>Four layers of decoys, live. Move your cursor over a frame; it flashes when its trap is hit.</figcaption>
         </figure>
-        <ShowMore className="trapdocs" initial={3} step={4} noun="traps">
+        <div className="trapdocs">
           {TRAPS.map((t) => (
             <article key={t.key} className="trapdoc">
               <div>
@@ -44,7 +43,7 @@ export default async function Page() {
               <div className="mini" aria-label={`Example capture from the ${t.name} trap`}>{t.lines.map((l) => <div key={l}>{l}</div>)}</div>
             </article>
           ))}
-        </ShowMore>
+        </div>
       </main>
       <Footer />
     </>
